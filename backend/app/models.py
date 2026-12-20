@@ -9,6 +9,8 @@ class User(Base):
     email = Column(String(255), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+    failed_login_count = Column(Integer, nullable=False, default=0, server_default="0")  # SREE-12
+    locked_until = Column(DateTime, nullable=True)  # SREE-12
 
 
 class BusinessProfile(Base):
