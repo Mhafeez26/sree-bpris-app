@@ -1,0 +1,39 @@
+flowchart TB
+    subgraph Browser["Browser: plain JavaScript screens (served by FastAPI, no framework)"]
+        UI["app.js + 9 screens"]
+    end
+    subgraph Backend["FastAPI backend (app/)"]
+        MAIN["main.py: register, login, logout, static files"]
+        subgraph Routers["routers/"]
+            SEC[sector]
+            QN[questionnaire]
+            REV[review]
+            RES["results: submit + score"]
+            DASH[dashboard]
+            RD[risk_detail]
+            ACT[actions]
+            EV[events]
+        end
+        DEPS["deps.py: current_user, admin_user, get_profile"]
+        SECU["security.py: Argon2id, JWT"]
+        LOCK["lockout.py: 5 tries / 15 min (SREE-12)"]
+        SCORE["scoring.py: rule score"]
+        LIB["risk_library.py + seed.py: 14 risks per business"]
+        MODELS["models.py + database.py"]
+    end
+    DB[("SQLite by default, PostgreSQL by DATABASE_URL: 6 tables")]
+    UI -->|HTTP JSON| MAIN
+    UI -->|HTTP JSON| Routers
+    MAIN --> SECU
+    MAIN --> LOCK
+    Routers --> DEPS
+    DEPS --> SECU
+    DEPS --> LIB
+    RES --> SCORE
+    SCORE --> LIB
+    SEC --> LIB
+    EV --> LIB
+    MAIN --> MODELS
+    Routers --> MODELS
+    LIB -.seeds.-> MODELS
+    MODELS --> DB

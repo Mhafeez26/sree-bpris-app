@@ -7,7 +7,7 @@ screens.dashboard = async (el) => {
     return;
   }
   el.append(h("h1", {}, "Your risks"), h("p", {class: "muted"}, "Highest risk first. Open a risk to see why."),
-    d.risks.map(r => h("div", {class: "card"}, h("a", {class: "risk", href: "#/risk/" + r.key},
+    ...d.risks.map(r => h("div", {class: "card"}, h("a", {class: "risk", href: "#/risk/" + r.key},
       h("div", {class: "row"}, h("strong", {}, r.name),
         h("span", {class: r.level}, meter(r.score, r.level), " ", h("span", {class: "badge"}, r.level), " " + r.score + "/100")),
       h("div", {class: "muted"}, r.category)))),
