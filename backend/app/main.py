@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Depends, HTTPException
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
-from . import models, security
+from . import models, security, login_limiter
 from .database import engine, get_db
 
 models.Base.metadata.create_all(bind=engine)
@@ -25,3 +25,16 @@ def register(data: Credentials, db: Session = Depends(get_db)):
     db.add(user)
     db.commit()
     return {"id": user.id, "email": user.email}
+
+
+@app.post("/auth/login")  # SREE-2
+def login(data: Credentials, db: Session = Depends(get_db)):
+    email = data.email.lower()
+    if login_limiter.is_locked(email):
+        raise HTTPException(423, "Account locked. Try again later.")
+    user = db.query(models.User).filter_by(email=email).first()
+    if not user or not security.verify_password(data.password, user.password_hash):
+        login_limiter.record_failure(email)
+        raise HTTPException(401, "Wrong email or password.")
+    login_limiter.reset(email)
+    return {"access_token": security.make_token(user.id), "token_type": "bearer"}
