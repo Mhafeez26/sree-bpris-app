@@ -1,0 +1,18 @@
+tests/test_auth.py::test_register_and_login PASSED
+tests/test_auth.py::test_weak_password_refused PASSED
+tests/test_auth.py::test_five_wrong_passwords_lock PASSED
+tests/test_flow.py::test_sectors_and_questionnaire_shape PASSED
+tests/test_flow.py::test_invalid_answer_refused PASSED
+tests/test_flow.py::test_review_then_submit_needs_all_answers PASSED
+tests/test_flow.py::test_rule_score_formula PASSED
+tests/test_flow.py::test_full_flow_dashboard_detail_actions PASSED
+tests/test_flow.py::test_low_risk_has_no_action_steps PASSED
+tests/test_flow.py::test_users_see_only_own_data PASSED
+tests/test_flow.py::test_admin_events PASSED
+tests/test_lockout.py::test_lock_survives_server_restart PASSED
+tests/test_lockout.py::test_correct_login_resets_count PASSED
+tests/test_lockout.py::test_lock_ends_after_the_pause PASSED
+tests/test_lockout.py::test_register_still_works_and_unknown_email_message_same PASSED
+tests/test_lockout.py::test_migration_up_and_rollback PASSED
+    assert u.failed_login_count == 5 and u.locked_until > datetime.utcnow() + timedelta(minutes=14)
+======================= 16 passed, 96 warnings in 6.91s ========================

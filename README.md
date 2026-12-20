@@ -14,6 +14,14 @@ review, rule-based scoring of 14 risks, dashboard, risk detail, fixed action ste
 Open http://127.0.0.1:8000 for the app and http://127.0.0.1:8000/docs for the API.
 Set `ADMIN_EMAILS` in `.env` to the email that may add world events.
 
+## Database migrations (v2.0)
+An existing v1.0 database needs the new columns before the app starts:
+
+    cd backend
+    python -m migrations.runner up       # apply
+    python -m migrations.runner down     # roll back the last migration
+    python -m migrations.runner status
+
 ## Test
     cd backend
     pytest -q
