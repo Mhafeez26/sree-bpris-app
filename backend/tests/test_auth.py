@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 from app.main import app
-from app import login_limiter
+
 
 client = TestClient(app)
 
@@ -22,4 +22,3 @@ def test_five_wrong_passwords_lock():
     for _ in range(5):
         assert client.post("/auth/login", json={"email": "c@x.com", "password": "wrong-one-1"}).status_code == 401
     assert client.post("/auth/login", json={"email": "c@x.com", "password": "lahore bakery 2026"}).status_code == 423
-    login_limiter.reset("c@x.com")
