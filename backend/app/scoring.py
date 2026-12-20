@@ -36,5 +36,17 @@ def score_risk(cfg, answer):
         f"hiddenness {h}/5 shows how sure you were.",
         f"Rule score = 100 x ((S x L x H)^(1/3) - 1) / 4 = {score}.",
     ]
-    return {"score": score, "level": level_for(score), "severity": s, "likelihood": l,
-            "hiddenness": h, "reasons": reasons}
+    level = level_for(score)
+    trace = {  # SREE-13: standard rule trace, see docs/rule_trace_schema.json
+        "schema_version": "1.0",
+        "risk_key": cfg.key,
+        "inputs": {"question_key": cfg.key, "answer_value": answer,
+                   "answer_label": "I don't know" if answer == "dk" else cfg.options[answer]},
+        "ratings": {"severity": s, "likelihood": l, "hiddenness": h},
+        "formula": "100 x ((S x L x H)^(1/3) - 1) / 4",
+        "rule_score": score,
+        "level": level,
+        "reasons": reasons,
+    }
+    return {"score": score, "level": level, "severity": s, "likelihood": l,
+            "hiddenness": h, "reasons": reasons, "trace": trace}

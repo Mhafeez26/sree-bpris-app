@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Mhafeez26/sree-bpris-app/docs/rule_trace_schema.json",
+  "title": "BPRIS rule trace",
+  "description": "How one risk score was worked out. Written by the scoring engine, read by ML scoring (SREE-16), RAG advice (SREE-17) and the AI chat (SREE-18). The LLM reads the trace but never changes it or the score.",
+  "type": "object",
+  "required": ["schema_version", "risk_key", "inputs", "ratings", "formula", "rule_score", "level", "reasons"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "risk_key": {"type": "string", "minLength": 1},
+    "inputs": {
+      "type": "object",
+      "required": ["question_key", "answer_value", "answer_label"],
+      "additionalProperties": false,
+      "properties": {
+        "question_key": {"type": "string"},
+        "answer_value": {"description": "Option index (0 to 2) or the text dk for I don't know", "oneOf": [{"type": "integer", "minimum": 0}, {"const": "dk"}]},
+        "answer_label": {"type": "string"}
+      }
+    },
+    "ratings": {
+      "type": "object",
+      "required": ["severity", "likelihood", "hiddenness"],
+      "additionalProperties": false,
+      "properties": {
+        "severity": {"type": "integer", "minimum": 1, "maximum": 5},
+        "likelihood": {"type": "integer", "minimum": 1, "maximum": 5},
+        "hiddenness": {"type": "integer", "minimum": 1, "maximum": 5}
+      }
+    },
+    "formula": {"type": "string"},
+    "rule_score": {"type": "integer", "minimum": 0, "maximum": 100},
+    "level": {"enum": ["Low", "Medium", "High", "Critical"]},
+    "reasons": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+  }
+}

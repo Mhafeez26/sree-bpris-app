@@ -20,7 +20,8 @@ def submit(user=Depends(current_user), db: Session = Depends(get_db)):
         r = scoring.score_risk(q, p.answers[q.key])
         db.add(models.RiskScore(user_id=user.id, risk_key=q.key, rule_score=r["score"], level=r["level"],
                                 severity=r["severity"], likelihood=r["likelihood"],
-                                hiddenness=r["hiddenness"], reasons=r["reasons"]))
+                                hiddenness=r["hiddenness"], reasons=r["reasons"],
+                                rule_trace=r["trace"]))
     p.submitted = True
     db.commit()
     return {"scored": len(questions)}

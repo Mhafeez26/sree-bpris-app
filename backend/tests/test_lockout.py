@@ -64,14 +64,18 @@ def test_register_still_works_and_unknown_email_message_same():  # ripple check 
 
 def test_migration_up_and_rollback(tmp_path):  # SREE-21
     e = create_engine(f"sqlite:///{tmp_path/'v1.db'}")
-    with e.begin() as conn:  # a v1.0 users table without the lock columns
+    with e.begin() as conn:  # a v1.0 database without the v2.0 columns
         conn.execute(text("CREATE TABLE users (id INTEGER PRIMARY KEY, email VARCHAR(255), password_hash VARCHAR(255))"))
         conn.execute(text("INSERT INTO users (email, password_hash) VALUES ('old@x.com', 'h')"))
-    assert runner.up(e) == ["m001_login_lock"]
-    cols = {c["name"] for c in inspect(e).get_columns("users")}
-    assert {"failed_login_count", "locked_until"} <= cols
+        conn.execute(text("CREATE TABLE risk_scores (id INTEGER PRIMARY KEY, user_id INTEGER, risk_key VARCHAR(60), reasons JSON)"))
+    assert runner.up(e) == ["m001_login_lock", "m002_rule_trace"]
+    users = {c["name"] for c in inspect(e).get_columns("users")}
+    assert {"failed_login_count", "locked_until"} <= users
+    assert "rule_trace" in {c["name"] for c in inspect(e).get_columns("risk_scores")}
     with e.begin() as conn:
         assert conn.execute(text("SELECT failed_login_count FROM users")).scalar() == 0  # old rows keep working
     assert runner.up(e) == []                      # safe to run twice
+    assert runner.down(e) == "m002_rule_trace"     # roll back one step at a time
     assert runner.down(e) == "m001_login_lock"
     assert "locked_until" not in {c["name"] for c in inspect(e).get_columns("users")}
+    assert "rule_trace" not in {c["name"] for c in inspect(e).get_columns("risk_scores")}
