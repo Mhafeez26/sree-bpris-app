@@ -1,0 +1,60 @@
+erDiagram
+    users ||--o| business_profiles : "has one"
+    users ||--o{ risk_scores : "owns"
+    users ||--o{ world_events : "admin creates"
+    risk_config ||--o{ risk_scores : "scored as"
+    risk_config ||--o{ action_steps : "has 3 steps"
+    users {
+        int id PK
+        string email UK
+        string password_hash
+        datetime created_at
+        int failed_login_count "SREE-12"
+        datetime locked_until "SREE-12"
+    }
+    business_profiles {
+        int id PK
+        int user_id FK,UK
+        string sector
+        json answers
+        bool submitted
+        datetime updated_at
+    }
+    risk_config {
+        string key PK
+        string name
+        string scope
+        string category
+        text question
+        text help_text
+        json options
+        int severity
+        int sort
+    }
+    action_steps {
+        int id PK
+        string risk_key FK
+        int step_no
+        text text
+    }
+    risk_scores {
+        int id PK
+        int user_id FK
+        string risk_key FK
+        int rule_score
+        string level
+        int severity
+        int likelihood
+        int hiddenness
+        json reasons
+        json rule_trace "SREE-13"
+        datetime created_at
+    }
+    world_events {
+        int id PK
+        string title
+        text description
+        string sector
+        int created_by FK
+        datetime created_at
+    }
