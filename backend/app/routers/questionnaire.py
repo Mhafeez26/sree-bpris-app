@@ -2,6 +2,7 @@ from typing import Dict, Union
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from .. import ai_service
 from ..database import get_db
 from ..deps import current_user, get_profile, need_sector, sector_questions
 
@@ -42,3 +43,20 @@ def save_answers(data: AnswersIn, user=Depends(current_user), db: Session = Depe
     p.submitted = False  # changed answers must be reviewed and submitted again
     db.commit()
     return {"saved": len(data.answers), "answered": len(merged), "total": len(valid)}
+
+
+class DescriptionIn(BaseModel):
+    description: str
+
+
+@router.post("/profile/ai-fill")  # SREE-14: AI suggests answers; NOTHING is saved here
+def ai_fill(data: DescriptionIn, user=Depends(current_user), db: Session = Depends(get_db)):
+    p = get_profile(db, user)
+    need_sector(p)
+    try:
+        suggestions = ai_service.suggest_answers(data.description, sector_questions(db, p.sector))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except ai_service.AIUnavailable as e:
+        raise HTTPException(503, f"{e} You can still answer the questions by hand.")
+    return {"suggestions": suggestions, "count": len(suggestions)}
