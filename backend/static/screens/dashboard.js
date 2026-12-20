@@ -10,5 +10,13 @@ screens.dashboard = async (el) => {
     d.risks.map(r => h("div", {class: "card"}, h("a", {class: "risk", href: "#/risk/" + r.key},
       h("div", {class: "row"}, h("strong", {}, r.name),
         h("span", {class: r.level}, meter(r.score, r.level), " ", h("span", {class: "badge"}, r.level), " " + r.score + "/100")),
-      h("div", {class: "muted"}, r.category)))));
+      h("div", {class: "muted"}, r.category)))),
+    await eventsBox());
 };
+
+async function eventsBox() {
+  const d = await api("/events");
+  if (!d.events.length) return "";
+  return h("div", {class: "card"}, h("h2", {}, "World events that may affect your sector"),
+    d.events.map(e => h("div", {}, h("strong", {}, e.title), h("div", {class: "muted"}, e.description))));
+}
