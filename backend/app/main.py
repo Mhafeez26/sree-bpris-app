@@ -6,7 +6,7 @@ from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
 from . import models, security, login_limiter, seed
 from .database import engine, get_db, SessionLocal
-from .routers import sector, questionnaire, review, results, dashboard, risk_detail
+from .routers import sector, questionnaire, review, results, dashboard, risk_detail, actions
 
 models.Base.metadata.create_all(bind=engine)
 with SessionLocal() as _db:
@@ -20,6 +20,7 @@ app.include_router(review.router)
 app.include_router(results.router)
 app.include_router(dashboard.router)
 app.include_router(risk_detail.router)
+app.include_router(actions.router)
 
 
 class Credentials(BaseModel):
