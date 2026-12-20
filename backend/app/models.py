@@ -56,6 +56,7 @@ class RiskScore(Base):
     likelihood = Column(Integer, nullable=False)
     hiddenness = Column(Integer, nullable=False)
     reasons = Column(JSON, nullable=False, default=list)
+    rule_trace = Column(JSON, nullable=True)  # SREE-13: standard rule trace (docs/rule_trace_schema.json)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 

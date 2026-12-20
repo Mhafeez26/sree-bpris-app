@@ -5,7 +5,7 @@ import importlib
 import sys
 from sqlalchemy import text
 
-MIGRATIONS = ["m001_login_lock"]
+MIGRATIONS = ["m001_login_lock", "m002_rule_trace"]
 
 
 def _ensure(conn):

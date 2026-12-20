@@ -15,4 +15,4 @@ def risk_detail(key: str, user=Depends(current_user), db: Session = Depends(get_
     c = db.get(models.RiskConfig, key)
     return {"key": key, "name": c.name, "category": c.category, "score": s.rule_score, "level": s.level,
             "severity": s.severity, "likelihood": s.likelihood, "hiddenness": s.hiddenness,
-            "reasons": s.reasons}
+            "reasons": (s.rule_trace or {}).get("reasons", s.reasons)}  # same text as before, now from the trace
