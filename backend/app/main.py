@@ -6,7 +6,7 @@ from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
 from . import models, security, login_limiter, seed
 from .database import engine, get_db, SessionLocal
-from .routers import sector
+from .routers import sector, questionnaire
 
 models.Base.metadata.create_all(bind=engine)
 with SessionLocal() as _db:
@@ -15,6 +15,7 @@ with SessionLocal() as _db:
 STATIC = Path(__file__).resolve().parent.parent / "static"
 app = FastAPI(title="BPRIS API")
 app.include_router(sector.router)
+app.include_router(questionnaire.router)
 
 
 class Credentials(BaseModel):
