@@ -1,11 +1,20 @@
+from pathlib import Path
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.orm import Session
-from . import models, security, login_limiter
-from .database import engine, get_db
+from . import models, security, login_limiter, seed
+from .database import engine, get_db, SessionLocal
+from .routers import sector
 
 models.Base.metadata.create_all(bind=engine)
+with SessionLocal() as _db:
+    seed.seed_library(_db)
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
 app = FastAPI(title="BPRIS API")
+app.include_router(sector.router)
 
 
 class Credentials(BaseModel):
@@ -38,3 +47,16 @@ def login(data: Credentials, db: Session = Depends(get_db)):
         raise HTTPException(401, "Wrong email or password.")
     login_limiter.reset(email)
     return {"access_token": security.make_token(user.id), "token_type": "bearer"}
+
+
+@app.post("/auth/logout")  # SREE-2: sessions are tokens kept by the browser, so the client discards it
+def logout():
+    return {"ok": True}
+
+
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(STATIC / "index.html")
