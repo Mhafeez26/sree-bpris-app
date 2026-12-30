@@ -1,29 +1,35 @@
 flowchart TB
-    subgraph Browser["Web screens"]
-        UI["Questionnaire + AI box, Review, Dashboard + chat, Risk detail, Events"]
+    UI["Browser screens"]
+    subgraph CORE["Core modules"]
+        AUTH["Login + lock<br/>SREE-12"]
+        SC["Scoring: rules + ML<br/>SREE-13, SREE-16"]
+        NOTE["Notifications<br/>SREE-11"]
     end
-    subgraph Backend["FastAPI backend"]
-        AUTH["Auth + lockout (SREE-12)"]
-        QN["Questionnaire + AI auto-fill (SREE-14)"]
-        SCORE["Scoring engine: rules 70% + ML 30% (SREE-16)"]
-        ADV["Advice (RAG, SREE-17)"]
-        CHAT["Chat panel (Agentic RAG, SREE-18)"]
-        WS["World signals job, every 6 h (SREE-19)"]
-        AIS["AI Service module: keys, retries, fallback"]
+    subgraph FEAT["AI features"]
+        AF["Auto-fill<br/>SREE-14"]
+        IMP["File import<br/>SREE-15"]
+        ADV["Advice<br/>SREE-17"]
+        CHAT["Advisor chat<br/>SREE-18"]
+        WS["World signals job<br/>SREE-19"]
     end
-    DB[("PostgreSQL: users, business_profiles, risk_scores + rule trace, risk_config")]
-    LLM["LLM API: Claude"]
-    VEC[("Vector database: research documents")]
-    DATA["News API, FRED, World Bank"]
-    UI --> Backend
-    QN --> AIS
-    ADV --> AIS
-    CHAT --> AIS
-    AIS --> LLM
-    AIS --> VEC
-    WS --> DATA
-    WS --> DB
-    SCORE --> DB
-    AUTH --> DB
-    QN --> DB
-    style AIS fill:#dbeafe,stroke:#2563eb,stroke-width:3px
+    AI["AI Service module"]
+    DB[("PostgreSQL")]
+    VEC[("pgvector<br/>documents")]
+    GS["Google Sign-in"]:::out
+    MAIL["Brevo email"]:::out
+    FEED["NewsAPI, FRED,<br/>World Bank"]:::out
+    CL["Claude API"]:::out
+    GE["Gemini API<br/>(backup)"]:::out
+    UI --> CORE
+    UI --> FEAT
+    FEAT --> CORE
+    FEAT --> AI
+    CORE --> DB
+    AUTH --> GS
+    NOTE --> MAIL
+    WS --> FEED
+    AI --> VEC
+    AI --> CL
+    AI -.-> GE
+    style AI fill:#dce9ff,stroke:#1d4ed8,stroke-width:3px
+    classDef out stroke-dasharray:5 4
