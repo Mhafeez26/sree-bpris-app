@@ -1,6 +1,27 @@
-# ERD of the current schema (SREE-20)
+# ERD before and after Sprint 3 (SREE-20, SREE-21)
 
-Recovered from `backend/app/models.py` (v1.0 plus the two v2.0 changes SREE-12 and SREE-13). Source: `docs/diagrams/erd-v1.mmd`, image: `docs/diagrams/erd-v1.png`.
+- Before: v1.0, recovered from `backend/app/models.py` at tag `v1.0`. Source `docs/diagrams/erd-v1.mmd`, image `docs/diagrams/erd-v1.png`.
+- After: with SREE-12 and SREE-13. Source `docs/diagrams/erd-v2.mmd`, image `docs/diagrams/erd-v2.png`.
+
+Three columns were added: `users.failed_login_count` and `users.locked_until` (migration `m001`, SREE-12), and `risk_scores.rule_trace` (migration `m002`, SREE-13).
+
+## Tables and the code that uses them (v1.0)
+
+| Table | Key | Written by | Read by |
+|---|---|---|---|
+| users | id; email unique | `main.py` (register) | `main.py` (login), `deps.py` |
+| business_profiles | id; user_id unique | `deps.py` (creates the row), `sector`, `questionnaire`, `results` | `sector`, `questionnaire`, `review`, `results`, `events` |
+| risk_config | key | `seed.py` (from `risk_library.py`) | `deps.py`, `dashboard`, `risk_detail`, `actions` |
+| action_steps | id; risk_key FK | `seed.py` | `actions` |
+| risk_scores | id; unique (user_id, risk_key) | `results`; `sector` deletes the scores when the sector changes | `dashboard`, `risk_detail`, `actions` |
+| world_events | id; created_by FK | `events` (admin) | `events` |
+
+## Corrections made to Claude's output
+
+1. The first ERD of v1.0 already had the three columns that SREE-12 and SREE-13 added later. The before and after ERDs are now separate.
+2. The table list missed two uses: `actions` reads `risk_config`, and `sector` deletes `risk_scores`.
+
+## After Sprint 3
 
 ```mermaid
 erDiagram
@@ -65,13 +86,6 @@ erDiagram
     }
 ```
 
-| Table | Key | Written by | Read by |
-|---|---|---|---|
-| users | id; email unique | `main.register`, `lockout` (login lock) | `deps.current_user`, `main.login` |
-| business_profiles | id; user_id unique | `sector`, `questionnaire`, `results.submit` | `review`, `results`, `events` |
-| risk_config | key | `seed.seed_library` (from `risk_library.RISKS`) | `deps.sector_questions`, `risk_detail`, `dashboard` |
-| action_steps | id; risk_key FK | `seed.seed_library` | `actions` |
-| risk_scores | id; unique (user_id, risk_key) | `results.submit` | `dashboard`, `risk_detail`, `actions` |
-| world_events | id; created_by FK | `events` (admin) | `events`, `dashboard` |
+## Migration check
 
-Columns added for v2.0: `users.failed_login_count`, `users.locked_until` (migration `m001`, SREE-12) and `risk_scores.rule_trace` (migration `m002`, SREE-13).
+Run on 30 Dec 2026 on a copy of a v1.0 database with real rows: 3 users, 2 profiles, 14 scores, 26 risks, 78 action steps and 1 event. After `up`, every row and score was unchanged and an old account could sign in and open its risks. After two `down` steps the tables had the v1.0 columns again, with the same rows.
