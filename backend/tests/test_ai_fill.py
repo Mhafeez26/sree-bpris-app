@@ -63,6 +63,25 @@ def test_api_failure_falls_back_to_manual_form(monkeypatch):  # AC3
     assert client.put("/profile/answers", headers=h, json={"answers": {first: 0}}).status_code == 200
 
 
+REPLY = '{"answers": {"revenue_concentration": "More than 50%", "supplier_dependency": "Maybe"}}'
+
+
+@pytest.mark.parametrize("provider, key_name, reply", [
+    ("gemini", "GEMINI_API_KEY", {"candidates": [{"content": {"parts": [{"text": REPLY}]}}]}),
+    ("claude", "ANTHROPIC_API_KEY", {"content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": REPLY}]}),
+])
+def test_answer_is_read_from_each_provider(monkeypatch, provider, key_name, reply):
+    monkeypatch.setenv("AI_PROVIDER", provider)
+    monkeypatch.setenv(key_name, "secret-key")
+    sent = []
+    monkeypatch.setattr(ai_service.httpx, "post",
+                        lambda url, **kw: sent.append((url, kw["headers"])) or httpx.Response(200, json=reply))
+    r = client.post("/profile/ai-fill", headers=login(f"{provider}@x.com"), json={"description": "one client"})
+    assert r.json()["suggestions"] == {"revenue_concentration": 2}
+    url, headers = sent[0]
+    assert "secret-key" in headers.values() and "secret-key" not in url
+
+
 def test_no_key_gives_503_not_a_crash(monkeypatch):
     monkeypatch.setenv("AI_PROVIDER", "claude")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
