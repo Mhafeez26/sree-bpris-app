@@ -16,5 +16,5 @@ screens.review = async (el) => {
   }
   el.append(h("h1", {}, "Review your answers"),
     d.missing ? msg("err", `${d.missing} question(s) are not answered yet.`) : msg("ok", "All questions are answered."),
-    rows, err, h("p", {}, h("button", {class: "primary", onclick: submit}, "Submit and see my risks")));
+    ...rows, err, h("p", {}, h("button", {class: "primary", onclick: submit}, "Submit and see my risks")));
 };

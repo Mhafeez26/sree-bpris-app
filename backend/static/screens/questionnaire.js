@@ -27,15 +27,15 @@ screens.questionnaire = async (el) => {
     placeholder: "Example: We sell clothes online. Most orders come from one client and we have one supplier."});
   const aiMsg = h("div");
   const aiFill = async () => {
-    aiMsg.replaceChildren();
+    aiMsg.replaceChildren(msg("", "Reading your text..."));
     try {
       const r = await api("/profile/ai-fill", "POST", {description: aiBox.value});
       for (const [key, val] of Object.entries(r.suggestions)) {
         const c = form.querySelector(`input[name="${key}"][value="${val}"]`);
         if (c) c.checked = true;
       }
-      aiMsg.append(msg("ok", `AI suggested ${r.count} answers. Check every answer, change what is wrong, then press Save and review. Nothing is saved yet.`));
-    } catch (e) { aiMsg.append(msg("err", e.message)); }
+      aiMsg.replaceChildren(msg("ok", `AI suggested ${r.count} answers. Check every answer, change what is wrong, then press Save and review. Nothing is saved yet.`));
+    } catch (e) { aiMsg.replaceChildren(msg("err", e.message)); }
   };
   const save = async () => {
     err.replaceChildren();
@@ -45,6 +45,6 @@ screens.questionnaire = async (el) => {
     } catch (e) { err.replaceChildren(msg("err", e.message)); }
   };
   el.append(h("h1", {}, "Tell us about your business"), h("div", {id: "ai-slot", class: "card"}, h("h2", {}, "Describe your business (optional)"), aiBox,
-    h("p", {}, h("button", {onclick: aiFill}, "Fill with AI")), aiMsg), form, err,
+    h("p", {}, h("button", {class: "secondary", onclick: aiFill}, "Fill with AI")), aiMsg), form, err,
     h("p", {}, h("button", {class: "primary", onclick: save}, "Save and review")));
 };

@@ -1,53 +1,62 @@
 # Recovered architecture of v1.0 (SREE-22)
 
-Built by reading the import graph and routes of the code at tag `v1.0`. Source: `docs/diagrams/arch-v1-recovered.mmd`.
+Recovered from the code at tag `v1.0`. Mermaid source: `docs/diagrams/arch-v1-recovered.mmd`. The picture `docs/diagrams/arch-v1-recovered.png` shows the same boxes and arrows, drawn in draw.io (`docs/diagrams/architecture.drawio`). Every arrow between two Python files is an import in the code.
 
-## Differences from the Phase 1 draft diagram
-1. Auth is not a router: register, login and logout are in `main.py`, with `security.py` (Argon2id, JWT) and `lockout.py` (added by SREE-12).
-2. The draft showed six modules. The code has eight routers (`sector`, `questionnaire`, `review`, `results`, `dashboard`, `risk_detail`, `actions`, `events`) plus shared `deps.py`.
-3. The draft hid `risk_library.py` and `seed.py`. They are central: `risk_config` and `action_steps` are filled from the library at start-up, and `scoring`, `sector`, `events` and `deps` import it.
-4. There is no separate frontend project: plain JavaScript screens are served by FastAPI itself (`/static`), not Next.js/React.
-5. The default database is SQLite (`DATABASE_URL`); PostgreSQL is only used through `docker-compose.yml`. No Redis exists in v1.0, the login limiter lived in memory and now lives in `users`.
-6. The draft showed a 5-table database. The code has 6 tables (`world_events` was missing from the draft's list).
+Prompt: "Analyse this codebase and draw a Mermaid diagram of its architecture: layers, main modules and their dependencies. Only include what exists in the code."
+
+| Layer | Files | Job |
+|---|---|---|
+| Browser | `static/app.js`, 9 files in `static/screens/` | Plain JavaScript screens, served by FastAPI. They call the API with JSON. |
+| API | `main.py`, 8 files in `routers/` | `main.py` holds register, login and logout. Each router serves one feature. |
+| Shared modules | `deps.py`, `security.py`, `login_limiter.py` | Current user and profile, passwords and tokens, login lock in memory. |
+| Risk rules | `scoring.py`, `risk_library.py`, `seed.py` | Rule score, the list of risks, and loading that list into the database at start-up. |
+| Data | `models.py`, `database.py` | 6 tables. SQLite by default, PostgreSQL through `DATABASE_URL`. |
+
+## Corrections made to Claude's output
+
+The first version (20 Dec 2026) was checked again on 30 Dec 2026 against the imports, routes and tables of tag `v1.0`.
+
+1. It showed `lockout.py`. That file came later, with SREE-12. In v1.0 the lock is in `login_limiter.py` and is kept in memory.
+2. It drew `risk_library.py` and `seed.py` as one box. They are separate: only `main.py` uses `seed.py`, at start-up, and that link was missing.
+3. It missed the link from `deps.py` to `models.py` and `database.py`.
+4. Its ERD of v1.0 had the columns `failed_login_count`, `locked_until` and `rule_trace`. SREE-12 and SREE-13 added them later (see `docs/erd.md`).
 
 ```mermaid
 flowchart TB
-    subgraph Browser["Browser: plain JavaScript screens (served by FastAPI, no framework)"]
-        UI["app.js + 9 screens"]
+    subgraph UI["Browser"]
+        direction LR
+        APP["static/app.js"] --> SCR["9 screen files"]
     end
-    subgraph Backend["FastAPI backend (app/)"]
-        MAIN["main.py: register, login, logout, static files"]
-        subgraph Routers["routers/"]
-            SEC[sector]
-            QN[questionnaire]
-            REV[review]
-            RES["results: submit + score"]
-            DASH[dashboard]
-            RD[risk_detail]
-            ACT[actions]
-            EV[events]
-        end
-        DEPS["deps.py: current_user, admin_user, get_profile"]
-        SECU["security.py: Argon2id, JWT"]
-        LOCK["lockout.py: 5 tries / 15 min (SREE-12)"]
-        SCORE["scoring.py: rule score"]
-        LIB["risk_library.py + seed.py: 14 risks per business"]
-        MODELS["models.py + database.py"]
+    MAIN["main.py (FastAPI app)<br/>register, login, logout"]
+    subgraph RT["routers/"]
+        QN[questionnaire] ~~~ ACT[actions] ~~~ RES[results]
+        REV[review] ~~~ DET[risk_detail] ~~~ SEC[sector]
+        DASH[dashboard] ~~~~ EV[events]
     end
-    DB[("SQLite by default, PostgreSQL by DATABASE_URL: 6 tables")]
-    UI -->|HTTP JSON| MAIN
-    UI -->|HTTP JSON| Routers
+    LIM["login_limiter.py<br/>lock kept in memory"]
+    SECU["security.py"]
+    DEPS["deps.py"]
+    SEED["seed.py"]
+    SCORE["scoring.py"]
+    LIB["risk_library.py"]
+    MOD["models.py, database.py"]
+    DB[("SQLite, 6 tables")]
+    UI -- "HTTP, JSON" --> MAIN
+    UI -- "HTTP, JSON" --> RT
+    MAIN --> LIM
     MAIN --> SECU
-    MAIN --> LOCK
-    Routers --> DEPS
-    DEPS --> SECU
-    DEPS --> LIB
+    MAIN --> SEED
+    MAIN --> MOD
+    RT --> DEPS
+    RT --> MOD
     RES --> SCORE
-    SCORE --> LIB
     SEC --> LIB
     EV --> LIB
-    MAIN --> MODELS
-    Routers --> MODELS
-    LIB -.seeds.-> MODELS
-    MODELS --> DB
+    DEPS --> SECU
+    DEPS --> LIB
+    DEPS --> MOD
+    SCORE --> LIB
+    SEED --> LIB
+    SEED --> MOD
+    MOD --> DB
 ```

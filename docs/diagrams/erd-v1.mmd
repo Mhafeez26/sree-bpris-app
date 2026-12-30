@@ -9,8 +9,6 @@ erDiagram
         string email UK
         string password_hash
         datetime created_at
-        int failed_login_count "SREE-12"
-        datetime locked_until "SREE-12"
     }
     business_profiles {
         int id PK
@@ -47,7 +45,6 @@ erDiagram
         int likelihood
         int hiddenness
         json reasons
-        json rule_trace "SREE-13"
         datetime created_at
     }
     world_events {

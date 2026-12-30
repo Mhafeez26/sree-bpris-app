@@ -1,39 +1,37 @@
 flowchart TB
-    subgraph Browser["Browser: plain JavaScript screens (served by FastAPI, no framework)"]
-        UI["app.js + 9 screens"]
+    subgraph UI["Browser"]
+        direction LR
+        APP["static/app.js"] --> SCR["9 screen files"]
     end
-    subgraph Backend["FastAPI backend (app/)"]
-        MAIN["main.py: register, login, logout, static files"]
-        subgraph Routers["routers/"]
-            SEC[sector]
-            QN[questionnaire]
-            REV[review]
-            RES["results: submit + score"]
-            DASH[dashboard]
-            RD[risk_detail]
-            ACT[actions]
-            EV[events]
-        end
-        DEPS["deps.py: current_user, admin_user, get_profile"]
-        SECU["security.py: Argon2id, JWT"]
-        LOCK["lockout.py: 5 tries / 15 min (SREE-12)"]
-        SCORE["scoring.py: rule score"]
-        LIB["risk_library.py + seed.py: 14 risks per business"]
-        MODELS["models.py + database.py"]
+    MAIN["main.py (FastAPI app)<br/>register, login, logout"]
+    subgraph RT["routers/"]
+        QN[questionnaire] ~~~ ACT[actions] ~~~ RES[results]
+        REV[review] ~~~ DET[risk_detail] ~~~ SEC[sector]
+        DASH[dashboard] ~~~~ EV[events]
     end
-    DB[("SQLite by default, PostgreSQL by DATABASE_URL: 6 tables")]
-    UI -->|HTTP JSON| MAIN
-    UI -->|HTTP JSON| Routers
+    LIM["login_limiter.py<br/>lock kept in memory"]
+    SECU["security.py"]
+    DEPS["deps.py"]
+    SEED["seed.py"]
+    SCORE["scoring.py"]
+    LIB["risk_library.py"]
+    MOD["models.py, database.py"]
+    DB[("SQLite, 6 tables")]
+    UI -- "HTTP, JSON" --> MAIN
+    UI -- "HTTP, JSON" --> RT
+    MAIN --> LIM
     MAIN --> SECU
-    MAIN --> LOCK
-    Routers --> DEPS
-    DEPS --> SECU
-    DEPS --> LIB
+    MAIN --> SEED
+    MAIN --> MOD
+    RT --> DEPS
+    RT --> MOD
     RES --> SCORE
-    SCORE --> LIB
     SEC --> LIB
     EV --> LIB
-    MAIN --> MODELS
-    Routers --> MODELS
-    LIB -.seeds.-> MODELS
-    MODELS --> DB
+    DEPS --> SECU
+    DEPS --> LIB
+    DEPS --> MOD
+    SCORE --> LIB
+    SEED --> LIB
+    SEED --> MOD
+    MOD --> DB
